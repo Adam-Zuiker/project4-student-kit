@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Project 4: inverse kinematics: visualizer</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<main>
+  <h1>Project 4: inverse kinematics <small id="connection">checking...</small></h1>
+  <aside>
+    <fieldset>
+      <legend>Robot</legend>
+      <label>Preset
+        <select id="preset"></select>
+      </label>
+      <button id="load-preset">Load preset</button>
+      <button id="load-runtime" title="get_param robot_description and draw it">Use runtime's robot</button>
+      <details>
+        <summary>Custom URDF</summary>
+        <textarea id="urdf" spellcheck="false" placeholder="Paste a URDF, or a preset appears here when loaded"></textarea>
+        <button id="load-text">Load this text</button>
+        <label class="inline"><input type="file" id="urdf-file" accept=".urdf,.xml,text/xml"> from a file</label>
+      </details>
+      <p id="robot-status" class="muted">no robot loaded</p>
+    </fieldset>
+
+    <fieldset>
+      <legend>Configuration</legend>
+      <label>End effector <select id="ee"></select></label>
+      <div id="joints" class="joints"></div>
+      <button id="zero">All joints to 0</button>
+      <button id="reset-pose" title="Back to the pose the robot was loaded in">Reset pose</button>
+      <p class="muted hint">Red = joint pinned at a limit. The clamped gradient iteration cannot go
+        "around" a limit, so a pinned joint can strand a solve (the spec allows that).</p>
+    </fieldset>
+
+    <fieldset>
+      <legend>Target (root frame)</legend>
+      <div class="row3">
+        <label>x <input type="number" id="tx" step="0.05" value="1"></label>
+        <label>y <input type="number" id="ty" step="0.05" value="1"></label>
+        <label>z <input type="number" id="tz" step="0.05" value="0"></label>
+      </div>
+      <div class="row4" id="quat-row">
+        <label>qx <input type="number" id="qx" step="0.05" value="0"></label>
+        <label>qy <input type="number" id="qy" step="0.05" value="0"></label>
+        <label>qz <input type="number" id="qz" step="0.05" value="0"></label>
+        <label>qw <input type="number" id="qw" step="0.05" value="1"></label>
+      </div>
+      <button id="target-ee" title="Pin the target to where the end effector is now">Target = end effector</button>
+      <button id="target-random" title="A random target that the clamped iteration (your method, α, λ, tolerances) reaches from the current pose">Random reachable</button>
+    </fieldset>
+
+    <fieldset>
+      <legend>Solver</legend>
+      <label>Method
+        <select id="method">
+          <option>JacobianTranspose</option>
+          <option selected>JacobianPseudoinverse</option>
+        </select>
+      </label>
+      <div class="row3">
+        <label>α <input type="number" id="alpha" step="0.05" min="0" value="0.5"></label>
+        <label>λ <input type="number" id="lambda" step="0.01" min="0" value="0.05"></label>
+        <label>max it <input type="number" id="maxit" step="1" min="1" value="500"></label>
+      </div>
+      <div class="row3">
+        <label>pos tol <input type="number" id="ptol" step="0.0001" min="0" value="0.0001"></label>
+        <label>ori tol <input type="number" id="otol" step="0.0001" min="0" value="0.001"></label>
+        <label class="inline"><input type="checkbox" id="posonly" checked> position only</label>
+      </div>
+      <button id="step">Step</button>
+      <button id="solve">Solve</button>
+      <button id="animate" title="Call /ik/solve_robot_step repeatedly, clamping like the solve">Animate steps</button>
+      <button id="stop" disabled>Stop</button>
+    </fieldset>
+
+    <fieldset>
+      <legend>Checks against the visualizer's own math</legend>
+      <button id="probe" title="Send bad requests and check each gets result false + status + description_version">Probe error replies</button>
+      <div id="checks"><p class="muted">Load a robot to start.</p></div>
+    </fieldset>
+
+    <fieldset>
+      <legend>/ik/robot_jacobian (runtime) <small class="muted">red = differs from finite differences by &gt; 1e-4</small></legend>
+      <div id="jacobian" class="scroll"><p class="muted">no reply yet</p></div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Last raw reply</legend>
+      <pre id="reply">no reply yet</pre>
+    </fieldset>
+  </aside>
+
+  <section>
+    <div class="toolbar">
+      <button data-view="iso">Iso</button>
+      <button data-view="top">Top (xy)</button>
+      <button data-view="front">Front (xz)</button>
+      <button data-view="side">Side (yz)</button>
+      <button id="fit">Fit</button>
+      <label class="inline"><input type="checkbox" id="show-jcols"> J columns</label>
+      <label class="inline"><input type="checkbox" id="show-axes" checked> joint axes</label>
+      <label class="inline"><input type="checkbox" id="show-names"> names</label>
+      <span id="msg" class="muted"></span>
+    </div>
+    <canvas id="view" width="800" height="560"></canvas>
+    <p class="muted hint">Drag to orbit · Shift-drag to pan · wheel to zoom.
+      <span class="key ee">●</span> end effector <span class="key tgt">◎</span> target
+      <span class="key chain">━</span> chain <span class="key ghost">━</span> start of last solve</p>
+    <canvas id="plot" width="800" height="200"></canvas>
+  </section>
+</main>
+<script src="/bridge.js"></script>
+<script src="/ikmath.js"></script>
+<script src="/ik.js"></script>
+</body>
+</html>
